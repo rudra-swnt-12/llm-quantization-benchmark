@@ -90,6 +90,10 @@ Transformers 4.57.6, Accelerate 1.12.0, bitsandbytes 0.49.2.
 Each row is the median of three trials, after one warmup per measurement
 method, with 32 generated tokens per pass.
 
+<p align="center">
+  <img src="assets/benchmark_metrics.svg" alt="FP16, INT8 and NF4 GPU memory, generation throughput, time to first token and inter-token latency at 32 and 256 input tokens" width="850">
+</p>
+
 | Precision | Prompt tokens | Median tok/s | TTFT (ms) | ITL (ms) | Peak allocated (GiB) | Device used after (GiB) |
 |---|---:|---:|---:|---:|---:|---:|
 | FP16 | 32 | 31.89 | 33.49 | 30.35 | 2.059 | 2.756 |
@@ -104,6 +108,17 @@ On this small workload NF4 reduced peak PyTorch allocation by approximately
 memory and was slower. This demonstrates a memory/latency tradeoff; it is not
 evidence of a general quantization speedup. These results use a fixed run
 order on one GPU and one model; they do not assess output quality.
+
+### Memory–throughput trade-off
+
+<p align="center">
+  <img src="assets/benchmark_tradeoff.svg" alt="Peak allocated memory versus generation throughput for three precision configurations, showing all individual trials and medians" width="850">
+</p>
+
+Each dot represents a measured trial; diamonds are condition medians.
+Both figures were rendered with Matplotlib in Colab from the saved 18 GPU
+trials. The scatter plots show the speed/memory trade-off and variation
+between runs without implying statistical significance.
 
 ## Tests
 
@@ -121,6 +136,10 @@ The original FP16/NF4 TinyLlama experiment on a Tesla T4 is retained below.
 Its reported throughput assumed 50 new tokens, and memory was a post-
 generation device snapshot, so it should not be compared directly with v2.
 
+<details>
+<summary>View the original benchmark graph</summary>
+
 <p align="center">
   <img src="assets/results_graph.png" alt="Historical benchmark results" width="600">
 </p>
+</details>
