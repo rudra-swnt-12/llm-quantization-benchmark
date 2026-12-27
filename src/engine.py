@@ -1,83 +1,153 @@
+"""GPU workload runner. Pure timing helpers also support CPU mock tests."""
+from contextlib import nullcontext
+import gc
+from statistics import median
 import time
-import torch
-from src.monitor import get_vram_usage
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
-# Wrapped NVIDIA-specific dependencies in a try-except block.
-try:
-    from transformers import BitsAndBytesConfig
-    import bitsandbytes as bnb
-    HAS_BNB = True
-except ImportError:
-    HAS_BNB = False
-    print("bitsandbytes not found. Quantization will fail if attempted locally.")
+class TokenClock:
+    """Record token availability on the host, without decoding text."""
+
+    def __init__(self, clock=time.perf_counter):
+        self.clock = clock
+        self.seen_prompt = False
+        self.timestamps = []
+
+    def put(self, value):
+        if not self.seen_prompt:
+            self.seen_prompt = True
+            return
+        if value.numel() != 1:
+            raise ValueError("Streaming metrics require one token per callback (batch=1)")
+        self.timestamps.append(self.clock())
+
+    def end(self):
+        pass
+
+
+def measure_trial(generate, input_tokens, sync, memory, clock=time.perf_counter,
+                  context=nullcontext):
+    """Use separate ordinary/streamed generations so callbacks do not inflate TPS."""
+    with context():
+        sync()
+        memory["reset"]()
+        start = clock()
+        output = generate()
+        sync()
+        stop = clock()
+        generated = int(output.shape[-1] - input_tokens)
+        mem = memory["read"]()
+        del output
+        if generated < 1 or stop <= start:
+            raise ValueError("Generation must emit tokens and have positive latency")
+
+        streamer = TokenClock(clock)
+        sync()
+        streaming_start = clock()
+        streamed = generate(streamer=streamer)
+        sync()
+        if len(streamer.timestamps) != generated or streamed.shape[-1] - input_tokens != generated:
+            raise ValueError("Streaming and nonstreaming token counts disagree")
+        if generated < 2:
+            raise ValueError("At least two tokens are required for inter-token latency")
+        gaps = [b - a for a, b in zip(streamer.timestamps, streamer.timestamps[1:])]
+        return {
+            "elapsed_s": stop - start,
+            "generated_tokens": generated,
+            "throughput_tps": generated / (stop - start),
+            "ttft_ms": 1000 * (streamer.timestamps[0] - streaming_start),
+            "itl_median_ms": 1000 * median(gaps),
+            **mem,
+        }
+
 
 class InferenceEngine:
-    """
-    Stateful engine for model loading and inference benchmarking.
-    Designed to prevent VRAM fragmentation when switching model configurations.
-    """
-    def __init__(self, model_id):
-        self.model_id = model_id
-        # Tokenizers are CPU-bound and lightweight; safe to keep in memory.
-        self.tokenizer = AutoTokenizer.from_pretrained(model_id)
+    def __init__(self, model_id, revision, torch):
+        from transformers import AutoTokenizer
+        self.torch = torch
+        self.model_id, self.revision = model_id, revision
+        self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
         self.model = None
+        self.device = torch.device("cuda:0")
 
-    def load_model(self, quantization_type="fp16"):
-        print(f"\n[INFO] Loading model in {quantization_type.upper()}...")
+    def load_model(self, mode):
+        from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+        self.unload()
+        kwargs = {
+            "revision": self.revision, "torch_dtype": self.torch.float16,
+            "device_map": {"": 0}, "attn_implementation": "eager",
+        }
+        if mode == "int8":
+            kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
+        elif mode == "nf4":
+            kwargs["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=self.torch.float16,
+            )
+        elif mode != "fp16":
+            raise ValueError(f"Unknown precision {mode}")
+        self.model = AutoModelForCausalLM.from_pretrained(self.model_id, **kwargs).eval()
+        if any(p.device.type != "cuda" for p in self.model.parameters()):
+            self.unload()
+            raise RuntimeError("Model parameters must all reside on CUDA; offloading is not comparable")
+        if mode != "fp16" and not getattr(self.model, "is_loaded_in_8bit" if mode == "int8" else "is_loaded_in_4bit", False):
+            self.unload()
+            raise RuntimeError(f"Model was not loaded in requested {mode} precision")
 
-        # I noticed Python's GC is lazy. When swapping large models on the same GPU, so I intentionally deleted the object resulting in no CUDA cache.
-        if self.model:
-            del self.model
-            torch.cuda.empty_cache()
-        
-        if quantization_type == "int4":
-            if not HAS_BNB:
-                raise ImportError("Cannot run INT4: bitsandbytes is missing (Are you on Mac?)")
-            
-            # We use NF4 because LLM weights follow a normal distribution.
-            # Weights are stored in 4-bit, but dequantized to FP16 
-            bnb_config = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_compute_dtype=torch.float16,
-                bnb_4bit_quant_type="nf4"
-            )
-            
-            # device_map="auto" relies on the 'Accelerate' library to optimally dispatch layers across available GPUs
-            self.model = AutoModelForCausalLM.from_pretrained(
-                self.model_id, 
-                quantization_config=bnb_config, 
-                device_map="auto"
-            )
-        else:
-            # Baseline FP16 Loading (Half Precision)
-            self.model = AutoModelForCausalLM.from_pretrained(
-                self.model_id, 
-                torch_dtype=torch.float16, 
-                device_map="auto"
-            )
+    def unload(self):
+        self.model = None
+        gc.collect()
+        self.torch.cuda.empty_cache()
 
-    def run_benchmark(self, prompt="The future of AI is", steps=1):
-        if not self.model:
-            raise ValueError("Model not loaded.")
-        
-        print(f"[INFO] Benchmarking...")
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(device)
-        
-        # The first inference pass triggers CUDA context initialization, kernel compilation, and memory allocation overhead.
-        # I ran a dummy generation to ensure the benchmark measures steady state performance, not startup latency.
-        _ = self.model.generate(**inputs, max_new_tokens=5)
-        
-        # Measure Tokens per second
-        start_time = time.time()
-        _ = self.model.generate(**inputs, max_new_tokens=50)
-        end_time = time.time()
-        
-        latency = end_time - start_time
-        tps = 50 / latency
-        
-        # Use our custom driver-level monitor (pynvml) for ground-truth VRAM usage
-        vram = get_vram_usage()
-        return {"tps": tps, "vram_gb": vram}
+    def prompt_ids(self, n):
+        text = "Reliable benchmarks measure inference latency, throughput and memory. "
+        seed = self.tokenizer.encode(text, add_special_tokens=False)
+        if not seed:
+            raise RuntimeError("Tokenizer produced no tokens")
+        return (seed * ((n + len(seed) - 1) // len(seed)))[:n]
+
+    def generate_fn(self, ids, new_tokens):
+        inputs = self.torch.tensor([ids], dtype=self.torch.long, device=self.device)
+        mask = self.torch.ones_like(inputs)
+        pad_id = self.tokenizer.pad_token_id
+        if pad_id is None:
+            pad_id = self.tokenizer.eos_token_id
+        if pad_id is None:
+            raise RuntimeError("Tokenizer requires pad or EOS token")
+        model = self.model
+
+        def generate(**kwargs):
+            return model.generate(
+                input_ids=inputs, attention_mask=mask, max_new_tokens=new_tokens,
+                min_new_tokens=new_tokens, do_sample=False, num_beams=1,
+                use_cache=True, pad_token_id=pad_id, return_dict_in_generate=False,
+                **kwargs,
+            )
+        return generate
+
+    def run(self, ids, new_tokens, warmups, trials, snapshot, on_trial):
+        torch = self.torch
+        generate = self.generate_fn(ids, new_tokens)
+        try:
+            with torch.inference_mode():
+                for _ in range(warmups):
+                    generate()
+                    generate(streamer=TokenClock())
+                torch.cuda.synchronize()
+
+            def memory_read():
+                return {
+                    "peak_allocated_bytes": torch.cuda.max_memory_allocated(0),
+                    "peak_reserved_bytes": torch.cuda.max_memory_reserved(0),
+                    "device_used_after_bytes": snapshot(),
+                }
+
+            for ordinal in trials:
+                measurement = measure_trial(
+                    generate, len(ids), torch.cuda.synchronize,
+                    {"reset": torch.cuda.reset_peak_memory_stats, "read": memory_read},
+                    context=torch.inference_mode,
+                )
+                on_trial(ordinal, measurement)
+        finally:
+            del generate

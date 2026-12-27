@@ -1,101 +1,126 @@
 # LLM Quantization Benchmark
 
-A minimalist infrastructure experiment that proves you can fit production-grade LLMs onto consumer hardware by leveraging NF4 quantization. It’s essentially a feasibility study for running Llama-3 on a budget.
+A single-GPU inference benchmark for comparing FP16, LLM.int8 and NF4 on the
+same model. It records actual generation speed, latency, memory pressure and
+experiment metadata rather than assuming that smaller weights always mean
+faster inference.
 
-### What is this?
+## Run
 
-This is a **first-principles** infrastructure project. I didn't want to just read the Arxiv papers on quantization or trust the "8-bit" toggle in a UI. I wanted to see the raw memory metrics myself.
-
-Most tutorials on AI Infrastructure fall into two buckets:
-
-1. **The "Hello World":** They run a small model in a notebook, hide the complexity, and don't measure anything meaningful.
-2. **The "Burn Cash":** They spin up an H100 cluster on AWS, cost $40 for a 2-hour experiment, and assume you have unlimited budget.
-
-I wanted the middle ground. Rigorous "Hardware Math" and driver-level monitoring, but executed on a $0 budget.
-
-### The Backstory
-
-This project exists because I am currently deep-diving into the physics of AI inference. I realized that while I can write Python code on my MacBook Air M2, I cannot run CUDA kernels locally.
-
-I found myself in a "Dependency Hell" loop:
-
-* I wanted to write code locally (VS Code, nice linting).
-* I needed to run code remotely (Google Colab T4 GPU).
-* I kept breaking my local environment trying to install NVIDIA-specific libraries on Apple Silicon.
-
-I realized I was approaching MLOps wrong. I didn't need a stronger laptop; I needed a better deployment pipeline.
-
-So I built this benchmark to function as a bridge. It allows me to develop locally on ARM64 and seamlessly deploy to a Linux/CUDA environment without changing a single line of code.
-
-### The Experiment
-
-The core goal was to measure the "Tax" vs "Savings" of 4-bit quantization. I built a harness that loads `TinyLlama-1.1B` (a proxy for Llama-3) in two distinct modes on a Tesla T4:
-
-1. **Baseline (FP16):** Standard Half-Precision. This is how most production endpoints default.
-2. **Optimized (INT4):** 4-bit Normal Float (NF4). This uses the `bitsandbytes` custom kernels to compress the weights.
-
-The tool doesn't just check `model.get_memory_footprint()`. It hooks into the NVIDIA Management Library (`pynvml`) to measure the actual VRAM pressure on the hardware, capturing the context overhead that PyTorch often hides.
-
-### Benchmark Results
-
-<p align="center">
-  <img src="assets/results_graph.png" alt="Benchmark Results" width="600">
-</p>
-
-### The "Infrastructure Logic"
-
-This is the technical differentiator. Most scripts crash if you move them from Mac to Linux. I architected this with a strict "Platform Agnostic" pattern.
-
-* **Conditional Imports:** The engine wraps NVIDIA libraries in safety blocks. If it detects it's running on Metal (Mac), it mocks the GPU monitor. If it detects CUDA, it loads the real drivers.
-* **Dependency Markers:** I used `uv` and `pyproject.toml` with `sys_platform` markers. This ensures that the heavy CUDA wheels are only pulled during the remote build, keeping the local dev environment clean.
-* **Garbage Collection:** Python's GC is lazy. I implemented manual CUDA cache flushing to ensure the second benchmark run (INT4) wasn't polluted by the memory fragmentation of the first run (FP16).
-
-### Usage
-
-Clone the repo:
+Use a CUDA-enabled Linux environment with one physical GPU. Colab is suitable
+when a free GPU is available. No paid API calls or model training are required.
 
 ```bash
 git clone https://github.com/rudra-swnt-12/llm-quantization-benchmark.git
+cd llm-quantization-benchmark
+python -m pip install -r requirements-colab.txt
+python main.py
 ```
 
-Since the target environment (Colab) is separate from your dev environment (Local), I use a "Zip & Ship" workflow.
+The Colab requirements preserve the installed CUDA-enabled PyTorch. For a
+different environment install the appropriate PyTorch build first.
 
-Package the artifact:
+Default model: TinyLlama-1.1B-Chat. Default matrix: FP16 / INT8 / NF4,
+32 / 256 input tokens, 32 generated tokens, one warmup and five trials each.
+The model revision is resolved to an immutable Hugging Face commit.
 
 ```bash
-zip -r deploy.zip src main.py requirements-colab.txt
+python main.py --model TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
+  --modes fp16 int8 nf4 --prompt-lengths 32 256 --new-tokens 32 \
+  --trials 5 --output-dir benchmark_results
 ```
 
-Deploy to Google Colab:
+Each completed trial is saved atomically in `trials.json`, then
+`summary.csv` and `comparisons.csv` are generated from complete experiments.
+Repeating the identical command skips completed trials. A new GPU, software
+version, source revision or workload requires a different output directory;
+results from incompatible runs are never silently combined. Preserve the
+output folder externally if the Colab VM may be deleted.
 
-1. Open a Notebook with a T4 Runtime.
-2. Upload `deploy.zip`.
-3. Run the harness:
+## Benchmark ontology
 
-<!-- end list -->
+`src/ontology.py` defines related entities and constraints:
+
+| Entity | Fields |
+|---|---|
+| Model | Checkpoint ID, immutable revision, architecture |
+| Precision | Weight representation, compute dtype, quantization method |
+| Hardware | GPU name and UUID, memory capacity, driver and CUDA versions |
+| Workload | Exact prompt-token hash, input/output length, batch size, decoding |
+| Protocol | Trial/warmup counts, attention implementation, seed, source fingerprint |
+| Metrics | Explicit names, units and numerical invariants |
+
+An experiment identifies one model, precision, hardware, workload and
+protocol. A quantization comparison is permitted only when all other
+entities and package versions match. Rules also reject incomplete trials,
+invalid memory values and throughput inconsistent with actual token counts.
+The ontology is implemented as frozen Python dataclasses and deterministic
+constraints, not a graph database or another language model.
+
+## Measurement methodology
+
+- Batch size one, greedy fixed-length generation; prompt token IDs are
+  deterministic and shared across precision modes.
+- GPU synchronization brackets ordinary generation; tokens/s uses the actual
+  number of new tokens. Warmup is excluded.
+- First-token latency (TTFT) and median inter-token latency (ITL) are measured
+  in a separate streamed pass with a token-ID callback and no text decoding,
+  avoiding callback overhead in the ordinary throughput measurement.
+- Peak allocated/reserved bytes are PyTorch allocator high-water marks for
+  the ordinary measured generation, including the already loaded model;
+  they are not peak total device memory. NVML gives a separate device-wide
+  snapshot after generation; unavailable telemetry is null.
+- The summary includes medians and interpolated p95 values. A five-trial p95
+  is descriptive, not a reliable production tail-latency estimate.
+
+Quantization modes run sequentially to avoid keeping several models in GPU
+memory. There is no CPU offloading or automatic switching to a different
+model. This is a controlled single-device feasibility measurement, not a
+full serving benchmark: clocks, background GPU work, thermal state and run
+order can still affect results. It does not evaluate output quality or
+claim model-family-wide speedups. NF4 refers to the weight representation;
+its configured compute dtype is FP16. LLM.int8 uses mixed INT8/FP16 math.
+
+## Example v2 result (27 Dec 2026)
+
+Actual Colab Tesla T4 run: TinyLlama-1.1B-Chat-v1.0, model revision
+`fe8a4ea1ffedaf415f4da2f062534de366a451e6`. Python 3.13.18,
+PyTorch 2.14.1+cu130, CUDA 13.0, NVIDIA driver 580.82.07,
+Transformers 4.57.6, Accelerate 1.12.0, bitsandbytes 0.49.2.
+Each row is the median of three trials, after one warmup per measurement
+method, with 32 generated tokens per pass.
+
+| Precision | Prompt tokens | Median tok/s | TTFT (ms) | ITL (ms) | Peak allocated (GiB) | Device used after (GiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| FP16 | 32 | 31.89 | 33.49 | 30.35 | 2.059 | 2.756 |
+| FP16 | 256 | 31.07 | 37.28 | 30.66 | 2.086 | 2.768 |
+| INT8 | 32 | 10.42 | 149.17 | 94.27 | 1.171 | 1.863 |
+| INT8 | 256 | 10.06 | 132.19 | 98.28 | 1.196 | 1.875 |
+| NF4 | 32 | 23.22 | 56.09 | 42.06 | 0.792 | 1.627 |
+| NF4 | 256 | 23.52 | 58.15 | 41.10 | 0.809 | 1.637 |
+
+On this small workload NF4 reduced peak PyTorch allocation by approximately
+61%, but ordinary throughput was 24–27% lower than FP16. INT8 also reduced
+memory and was slower. This demonstrates a memory/latency tradeoff; it is not
+evidence of a general quantization speedup. These results use a fixed run
+order on one GPU and one model; they do not assess output quality.
+
+## Tests
 
 ```bash
-!unzip -o deploy.zip
-
-print("Force-Installing bitsandbytes...")
-!pip install -U bitsandbytes accelerate transformers torch scipy pynvml
-
-print("\nVerifying bitsandbytes installation...")
-try:
-    import bitsandbytes
-    print(f"bitsandbytes version {bitsandbytes.__version__} found!")
-except ImportError:
-    print("bitsandbytes still not found.")
-
-print("\nStarting Benchmark...")
-!python main.py --model "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+python -m unittest discover -s tests -v
 ```
 
-### Tech
+The CPU tests use synthetic tokens/timing and verify comparability,
+measurement accounting, summary statistics and resumability. A real CUDA run
+is required to validate model loading and report hardware results.
 
-Built with **Python**, **uv** (for dependency management), **PyTorch**, and **bitsandbytes** (for the quantization kernels).
+## Historical experiment
 
-I used **Matplotlib** for the final visualization because measuring performance is useless if you can't visualize the impact.
+The original FP16/NF4 TinyLlama experiment on a Tesla T4 is retained below.
+Its reported throughput assumed 50 new tokens, and memory was a post-
+generation device snapshot, so it should not be compared directly with v2.
 
-Feel free to use this pattern for your own benchmarks.
-Enjoy.
+<p align="center">
+  <img src="assets/results_graph.png" alt="Historical benchmark results" width="600">
+</p>

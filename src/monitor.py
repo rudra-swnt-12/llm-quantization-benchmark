@@ -1,31 +1,56 @@
-import torch
+"""Single-GPU memory measurement; unavailable device telemetry is null."""
+import subprocess
+from contextlib import contextmanager
 
-def get_vram_usage():
-    """
-    Returns the VRAM usage in GB. Safe for non-NVIDIA machines.
-    """
+
+def hardware_identity(torch):
+    if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
+        raise RuntimeError("Benchmark requires exactly one visible CUDA GPU")
+    props = torch.cuda.get_device_properties(0)
+    # Single physical GPU as well; refuse ambiguous NVML/device index mapping.
+    result = subprocess.check_output(
+        ["nvidia-smi", "--query-gpu=uuid,driver_version", "--format=csv,noheader,nounits"],
+        text=True, timeout=10,
+    ).strip().splitlines()
+    if len(result) != 1:
+        raise RuntimeError("Expected a single physical GPU for unambiguous measurement")
+    uuid, driver = (value.strip() for value in result[0].split(","))
+    return {
+        "gpu_name": props.name,
+        "gpu_uuid": uuid,
+        "total_memory_bytes": int(props.total_memory),
+        "driver_version": driver,
+        "cuda_version": str(torch.version.cuda),
+    }
+
+
+@contextmanager
+def device_monitor(gpu_uuid):
+    """Return a bytes-valued snapshot function, or None if NVML is unavailable."""
+    nvml = None
+    initialized = False
+    handle = None
     try:
-        # I used pynvml (NVIDIA Management Library) instead of torch.cuda.memory_allocated() because torch.cuda only tracks memory occupied by tensors. It misses the CUDA Context overhead and memory fragmentation. For accurate capacity planning, we have to query the driver directly.
-        import pynvml
-        pynvml.nvmlInit()
-        
-        # Handle index 0 assumes single GPU setup based on Google searches
-        handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-        info = pynvml.nvmlDeviceGetMemoryInfo(handle)
-        
-        return info.used / 1024**3
-        
-    except Exception:
-        # This prevents the monitoring sidecar from crashing the application during local development cycles.
-        return 0.0
+        try:
+            import pynvml as nvml
+            nvml.nvmlInit()
+            initialized = True
+            handle = nvml.nvmlDeviceGetHandleByUUID(gpu_uuid)
+        except Exception:
+            pass
 
-def print_system_stats():
-    """Prints initial GPU details."""
-    print(f"HARDWARE DETECTED")
-    if torch.cuda.is_available():
-        print(f"Device: {torch.cuda.get_device_name(0)}")
-        
-        # Explicitly logging the CUDA version because quantization kernels are sensitive to driver version mismatches.
-        print(f"CUDA Version: {torch.version.cuda}")
-    else:
-        print("Device: CPU/MPS (Mac) - Warning: Quantization requires NVIDIA GPU.")
+        def snapshot():
+            if handle is None:
+                return None
+            try:
+                return int(nvml.nvmlDeviceGetMemoryInfo(handle).used)
+            except Exception:
+                return None
+
+        yield snapshot
+    finally:
+        if initialized:
+            try:
+                nvml.nvmlShutdown()
+            except Exception:
+                pass

@@ -8,3 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Generated benchmark outputs and local deployment bundles
+benchmark_results/
+deploy.zip
