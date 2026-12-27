@@ -12,3 +12,6 @@ wheels/
 # Generated benchmark outputs and local deployment bundles
 benchmark_results/
 deploy.zip
+
+# CPU analysis output
+reports/

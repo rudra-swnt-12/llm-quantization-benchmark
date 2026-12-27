@@ -120,6 +120,30 @@ Both figures were rendered with Matplotlib in Colab from the saved 18 GPU
 trials. The scatter plots show the speed/memory trade-off and variation
 between runs without implying statistical significance.
 
+## Reproduce the figures (CPU only)
+
+The [saved T4 trial artifact](data/tinyllama-t4-2026-12-27.json) contains all
+18 actual measurements from the example above. The physical GPU UUID was
+replaced by a single-run alias and experiment keys were recomputed. All trial
+values, model revision, workload, protocol, and software metadata are unchanged.
+This archive is for analysis, not resuming a benchmark on a GPU.
+
+```bash
+python -m pip install matplotlib
+python analyze.py report --output-dir reports
+```
+
+This validates the artifact, recalculates `summary.csv` and `comparisons.csv`
+from individual trials, and recreates both charts as PNG and SVG. Use
+`--no-plots` for CSV-only analysis with just the Python standard library. No
+model downloads, CUDA, or PyTorch are required. To analyze a new completed
+benchmark, add `--results path/to/trials.json`; to make a shareable copy with the
+physical GPU identifier redacted, use:
+
+```bash
+python analyze.py redact benchmark_results/trials.json shareable-results.json
+```
+
 ## Tests
 
 ```bash

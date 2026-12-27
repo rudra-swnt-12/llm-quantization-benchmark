@@ -1,0 +1,604 @@
+{
+  "schema_version": 2,
+  "metric_units": {
+    "elapsed_s": "second",
+    "generated_tokens": "token",
+    "throughput_tps": "token/second",
+    "ttft_ms": "millisecond",
+    "itl_median_ms": "millisecond",
+    "peak_allocated_bytes": "byte",
+    "peak_reserved_bytes": "byte",
+    "device_used_after_bytes": "byte"
+  },
+  "matrix_key": "50f2f87f213e79246405af9f7362c4162343fa6ab4f5f791d99a6bd72bade384",
+  "experiments": {
+    "92d543ce729dcad2c771f14b07c986783537b727a2751b90aef58b3d8d9d244f": {
+      "experiment": {
+        "model": {
+          "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+          "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "architecture": "llama"
+        },
+        "precision": {
+          "weight_format": "fp16",
+          "compute_dtype": "fp16",
+          "method": "none"
+        },
+        "hardware": {
+          "gpu_name": "Tesla T4",
+          "gpu_uuid": "redacted-single-device-1",
+          "total_memory_bytes": 15637086208,
+          "driver_version": "580.82.07",
+          "cuda_version": "13.0"
+        },
+        "workload": {
+          "prompt_sha256": "14075c1b8b57a0fe167dccd9d32646ad5c262dfff3599d3107069ebe9272ff42",
+          "input_tokens": 32,
+          "max_new_tokens": 32,
+          "batch_size": 1,
+          "decoding": "greedy_fixed_length"
+        },
+        "protocol": {
+          "trials": 3,
+          "warmups": 1,
+          "attention": "eager",
+          "seed": 42,
+          "metric_version": "separate_streaming_v1",
+          "implementation_sha256": "082b10e0008969d1b26298be2f9dc01cc992cfc9a19e45435176cf3d651d9d68"
+        },
+        "versions": [
+          [
+            "accelerate",
+            "1.12.0"
+          ],
+          [
+            "bitsandbytes",
+            "0.49.2"
+          ],
+          [
+            "huggingface-hub",
+            "0.36.2"
+          ],
+          [
+            "platform",
+            "x86_64"
+          ],
+          [
+            "python",
+            "3.13.18"
+          ],
+          [
+            "torch",
+            "2.14.1+cu130"
+          ],
+          [
+            "transformers",
+            "4.57.6"
+          ]
+        ]
+      },
+      "trials": {
+        "0": {
+          "elapsed_s": 0.9771381669999073,
+          "generated_tokens": 32,
+          "throughput_tps": 32.74869520064816,
+          "ttft_ms": 33.82451699997091,
+          "itl_median_ms": 30.33724500005519,
+          "peak_allocated_bytes": 2211036672,
+          "peak_reserved_bytes": 2350907392,
+          "device_used_after_bytes": 2959278080
+        },
+        "1": {
+          "elapsed_s": 1.0078306159999784,
+          "generated_tokens": 32,
+          "throughput_tps": 31.751367235702915,
+          "ttft_ms": 32.25487399993199,
+          "itl_median_ms": 30.351157000040985,
+          "peak_allocated_bytes": 2211036672,
+          "peak_reserved_bytes": 2350907392,
+          "device_used_after_bytes": 2959278080
+        },
+        "2": {
+          "elapsed_s": 1.003473197000062,
+          "generated_tokens": 32,
+          "throughput_tps": 31.889242379034883,
+          "ttft_ms": 33.49209400005293,
+          "itl_median_ms": 30.352056000083394,
+          "peak_allocated_bytes": 2211036672,
+          "peak_reserved_bytes": 2350907392,
+          "device_used_after_bytes": 2959278080
+        }
+      }
+    },
+    "f6e65a8ac090cb94de6b47e4c76e2f59cc29e4f8acaa0b149c0fa2c31af79f4c": {
+      "experiment": {
+        "model": {
+          "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+          "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "architecture": "llama"
+        },
+        "precision": {
+          "weight_format": "fp16",
+          "compute_dtype": "fp16",
+          "method": "none"
+        },
+        "hardware": {
+          "gpu_name": "Tesla T4",
+          "gpu_uuid": "redacted-single-device-1",
+          "total_memory_bytes": 15637086208,
+          "driver_version": "580.82.07",
+          "cuda_version": "13.0"
+        },
+        "workload": {
+          "prompt_sha256": "337adfb9280cd8122d410810cac812c1d7c93812f63f6a7fac9f7dfc282d54bf",
+          "input_tokens": 256,
+          "max_new_tokens": 32,
+          "batch_size": 1,
+          "decoding": "greedy_fixed_length"
+        },
+        "protocol": {
+          "trials": 3,
+          "warmups": 1,
+          "attention": "eager",
+          "seed": 42,
+          "metric_version": "separate_streaming_v1",
+          "implementation_sha256": "082b10e0008969d1b26298be2f9dc01cc992cfc9a19e45435176cf3d651d9d68"
+        },
+        "versions": [
+          [
+            "accelerate",
+            "1.12.0"
+          ],
+          [
+            "bitsandbytes",
+            "0.49.2"
+          ],
+          [
+            "huggingface-hub",
+            "0.36.2"
+          ],
+          [
+            "platform",
+            "x86_64"
+          ],
+          [
+            "python",
+            "3.13.18"
+          ],
+          [
+            "torch",
+            "2.14.1+cu130"
+          ],
+          [
+            "transformers",
+            "4.57.6"
+          ]
+        ]
+      },
+      "trials": {
+        "0": {
+          "elapsed_s": 1.3432004369999504,
+          "generated_tokens": 32,
+          "throughput_tps": 23.82369683520374,
+          "ttft_ms": 43.218640999953095,
+          "itl_median_ms": 42.289747000040734,
+          "peak_allocated_bytes": 2239758848,
+          "peak_reserved_bytes": 2363490304,
+          "device_used_after_bytes": 2971860992
+        },
+        "1": {
+          "elapsed_s": 1.029774997000004,
+          "generated_tokens": 32,
+          "throughput_tps": 31.07474942897635,
+          "ttft_ms": 37.2759210000595,
+          "itl_median_ms": 30.656492000048274,
+          "peak_allocated_bytes": 2239758848,
+          "peak_reserved_bytes": 2363490304,
+          "device_used_after_bytes": 2971860992
+        },
+        "2": {
+          "elapsed_s": 1.0052151679999497,
+          "generated_tokens": 32,
+          "throughput_tps": 31.833980443878062,
+          "ttft_ms": 35.42387200002395,
+          "itl_median_ms": 29.934539999999288,
+          "peak_allocated_bytes": 2239758848,
+          "peak_reserved_bytes": 2363490304,
+          "device_used_after_bytes": 2971860992
+        }
+      }
+    },
+    "6500f3b6935b6989bacbb1d26a83ec7dad95703ecc8f8d6d431b4fdba68399eb": {
+      "experiment": {
+        "model": {
+          "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+          "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "architecture": "llama"
+        },
+        "precision": {
+          "weight_format": "int8",
+          "compute_dtype": "mixed_int8_fp16",
+          "method": "llm_int8"
+        },
+        "hardware": {
+          "gpu_name": "Tesla T4",
+          "gpu_uuid": "redacted-single-device-1",
+          "total_memory_bytes": 15637086208,
+          "driver_version": "580.82.07",
+          "cuda_version": "13.0"
+        },
+        "workload": {
+          "prompt_sha256": "14075c1b8b57a0fe167dccd9d32646ad5c262dfff3599d3107069ebe9272ff42",
+          "input_tokens": 32,
+          "max_new_tokens": 32,
+          "batch_size": 1,
+          "decoding": "greedy_fixed_length"
+        },
+        "protocol": {
+          "trials": 3,
+          "warmups": 1,
+          "attention": "eager",
+          "seed": 42,
+          "metric_version": "separate_streaming_v1",
+          "implementation_sha256": "082b10e0008969d1b26298be2f9dc01cc992cfc9a19e45435176cf3d651d9d68"
+        },
+        "versions": [
+          [
+            "accelerate",
+            "1.12.0"
+          ],
+          [
+            "bitsandbytes",
+            "0.49.2"
+          ],
+          [
+            "huggingface-hub",
+            "0.36.2"
+          ],
+          [
+            "platform",
+            "x86_64"
+          ],
+          [
+            "python",
+            "3.13.18"
+          ],
+          [
+            "torch",
+            "2.14.1+cu130"
+          ],
+          [
+            "transformers",
+            "4.57.6"
+          ]
+        ]
+      },
+      "trials": {
+        "0": {
+          "elapsed_s": 3.0702536819999295,
+          "generated_tokens": 32,
+          "throughput_tps": 10.422591523171972,
+          "ttft_ms": 149.16678700001285,
+          "itl_median_ms": 94.26870999993753,
+          "peak_allocated_bytes": 1257840128,
+          "peak_reserved_bytes": 1382023168,
+          "device_used_after_bytes": 2000879616
+        },
+        "1": {
+          "elapsed_s": 3.526085279999961,
+          "generated_tokens": 32,
+          "throughput_tps": 9.075220097909927,
+          "ttft_ms": 155.76344700002664,
+          "itl_median_ms": 96.33720399995127,
+          "peak_allocated_bytes": 1257840128,
+          "peak_reserved_bytes": 1382023168,
+          "device_used_after_bytes": 2000879616
+        },
+        "2": {
+          "elapsed_s": 3.05838578700002,
+          "generated_tokens": 32,
+          "throughput_tps": 10.463035806672675,
+          "ttft_ms": 124.703418000081,
+          "itl_median_ms": 93.0598289999125,
+          "peak_allocated_bytes": 1257840128,
+          "peak_reserved_bytes": 1382023168,
+          "device_used_after_bytes": 2000879616
+        }
+      }
+    },
+    "be0b9e14218ae13f9082a2a9a0c0d14bc8157ec55d082ebbccf068447c6aa73b": {
+      "experiment": {
+        "model": {
+          "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+          "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "architecture": "llama"
+        },
+        "precision": {
+          "weight_format": "int8",
+          "compute_dtype": "mixed_int8_fp16",
+          "method": "llm_int8"
+        },
+        "hardware": {
+          "gpu_name": "Tesla T4",
+          "gpu_uuid": "redacted-single-device-1",
+          "total_memory_bytes": 15637086208,
+          "driver_version": "580.82.07",
+          "cuda_version": "13.0"
+        },
+        "workload": {
+          "prompt_sha256": "337adfb9280cd8122d410810cac812c1d7c93812f63f6a7fac9f7dfc282d54bf",
+          "input_tokens": 256,
+          "max_new_tokens": 32,
+          "batch_size": 1,
+          "decoding": "greedy_fixed_length"
+        },
+        "protocol": {
+          "trials": 3,
+          "warmups": 1,
+          "attention": "eager",
+          "seed": 42,
+          "metric_version": "separate_streaming_v1",
+          "implementation_sha256": "082b10e0008969d1b26298be2f9dc01cc992cfc9a19e45435176cf3d651d9d68"
+        },
+        "versions": [
+          [
+            "accelerate",
+            "1.12.0"
+          ],
+          [
+            "bitsandbytes",
+            "0.49.2"
+          ],
+          [
+            "huggingface-hub",
+            "0.36.2"
+          ],
+          [
+            "platform",
+            "x86_64"
+          ],
+          [
+            "python",
+            "3.13.18"
+          ],
+          [
+            "torch",
+            "2.14.1+cu130"
+          ],
+          [
+            "transformers",
+            "4.57.6"
+          ]
+        ]
+      },
+      "trials": {
+        "0": {
+          "elapsed_s": 3.1272251399999504,
+          "generated_tokens": 32,
+          "throughput_tps": 10.232713849313871,
+          "ttft_ms": 133.32018899996,
+          "itl_median_ms": 98.28001799996855,
+          "peak_allocated_bytes": 1284027904,
+          "peak_reserved_bytes": 1394606080,
+          "device_used_after_bytes": 2013462528
+        },
+        "1": {
+          "elapsed_s": 3.8462000579999085,
+          "generated_tokens": 32,
+          "throughput_tps": 8.319900035735676,
+          "ttft_ms": 130.33724600006735,
+          "itl_median_ms": 98.30457299995032,
+          "peak_allocated_bytes": 1284027904,
+          "peak_reserved_bytes": 1394606080,
+          "device_used_after_bytes": 2013462528
+        },
+        "2": {
+          "elapsed_s": 3.180819450000058,
+          "generated_tokens": 32,
+          "throughput_tps": 10.060300656171924,
+          "ttft_ms": 132.19305400002668,
+          "itl_median_ms": 96.8647920000194,
+          "peak_allocated_bytes": 1284027904,
+          "peak_reserved_bytes": 1394606080,
+          "device_used_after_bytes": 2013462528
+        }
+      }
+    },
+    "c11c3e9727bbdcf80e81ea66b908264a1755af363325ed93d616046515cb2beb": {
+      "experiment": {
+        "model": {
+          "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+          "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "architecture": "llama"
+        },
+        "precision": {
+          "weight_format": "nf4",
+          "compute_dtype": "fp16",
+          "method": "bitsandbytes_nf4"
+        },
+        "hardware": {
+          "gpu_name": "Tesla T4",
+          "gpu_uuid": "redacted-single-device-1",
+          "total_memory_bytes": 15637086208,
+          "driver_version": "580.82.07",
+          "cuda_version": "13.0"
+        },
+        "workload": {
+          "prompt_sha256": "14075c1b8b57a0fe167dccd9d32646ad5c262dfff3599d3107069ebe9272ff42",
+          "input_tokens": 32,
+          "max_new_tokens": 32,
+          "batch_size": 1,
+          "decoding": "greedy_fixed_length"
+        },
+        "protocol": {
+          "trials": 3,
+          "warmups": 1,
+          "attention": "eager",
+          "seed": 42,
+          "metric_version": "separate_streaming_v1",
+          "implementation_sha256": "082b10e0008969d1b26298be2f9dc01cc992cfc9a19e45435176cf3d651d9d68"
+        },
+        "versions": [
+          [
+            "accelerate",
+            "1.12.0"
+          ],
+          [
+            "bitsandbytes",
+            "0.49.2"
+          ],
+          [
+            "huggingface-hub",
+            "0.36.2"
+          ],
+          [
+            "platform",
+            "x86_64"
+          ],
+          [
+            "python",
+            "3.13.18"
+          ],
+          [
+            "torch",
+            "2.14.1+cu130"
+          ],
+          [
+            "transformers",
+            "4.57.6"
+          ]
+        ]
+      },
+      "trials": {
+        "0": {
+          "elapsed_s": 1.352938965999897,
+          "generated_tokens": 32,
+          "throughput_tps": 23.652212556647168,
+          "ttft_ms": 56.08776500002932,
+          "itl_median_ms": 42.06030099999225,
+          "peak_allocated_bytes": 850345984,
+          "peak_reserved_bytes": 1128267776,
+          "device_used_after_bytes": 1747124224
+        },
+        "1": {
+          "elapsed_s": 1.3780537559999857,
+          "generated_tokens": 32,
+          "throughput_tps": 23.221155096942628,
+          "ttft_ms": 54.435427000044,
+          "itl_median_ms": 41.48941099992953,
+          "peak_allocated_bytes": 850345984,
+          "peak_reserved_bytes": 1128267776,
+          "device_used_after_bytes": 1747124224
+        },
+        "2": {
+          "elapsed_s": 1.4449932609999223,
+          "generated_tokens": 32,
+          "throughput_tps": 22.145431998662946,
+          "ttft_ms": 78.34567899999456,
+          "itl_median_ms": 53.39937499991265,
+          "peak_allocated_bytes": 850345984,
+          "peak_reserved_bytes": 1128267776,
+          "device_used_after_bytes": 1747124224
+        }
+      }
+    },
+    "30f4786f6864122d91584fa6772b013d259619513fd4a2a40b3324589dacba23": {
+      "experiment": {
+        "model": {
+          "id": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+          "revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+          "architecture": "llama"
+        },
+        "precision": {
+          "weight_format": "nf4",
+          "compute_dtype": "fp16",
+          "method": "bitsandbytes_nf4"
+        },
+        "hardware": {
+          "gpu_name": "Tesla T4",
+          "gpu_uuid": "redacted-single-device-1",
+          "total_memory_bytes": 15637086208,
+          "driver_version": "580.82.07",
+          "cuda_version": "13.0"
+        },
+        "workload": {
+          "prompt_sha256": "337adfb9280cd8122d410810cac812c1d7c93812f63f6a7fac9f7dfc282d54bf",
+          "input_tokens": 256,
+          "max_new_tokens": 32,
+          "batch_size": 1,
+          "decoding": "greedy_fixed_length"
+        },
+        "protocol": {
+          "trials": 3,
+          "warmups": 1,
+          "attention": "eager",
+          "seed": 42,
+          "metric_version": "separate_streaming_v1",
+          "implementation_sha256": "082b10e0008969d1b26298be2f9dc01cc992cfc9a19e45435176cf3d651d9d68"
+        },
+        "versions": [
+          [
+            "accelerate",
+            "1.12.0"
+          ],
+          [
+            "bitsandbytes",
+            "0.49.2"
+          ],
+          [
+            "huggingface-hub",
+            "0.36.2"
+          ],
+          [
+            "platform",
+            "x86_64"
+          ],
+          [
+            "python",
+            "3.13.18"
+          ],
+          [
+            "torch",
+            "2.14.1+cu130"
+          ],
+          [
+            "transformers",
+            "4.57.6"
+          ]
+        ]
+      },
+      "trials": {
+        "0": {
+          "elapsed_s": 1.360788002999925,
+          "generated_tokens": 32,
+          "throughput_tps": 23.515786389543706,
+          "ttft_ms": 55.68504399991525,
+          "itl_median_ms": 41.0979570000336,
+          "peak_allocated_bytes": 868431360,
+          "peak_reserved_bytes": 1138753536,
+          "device_used_after_bytes": 1757609984
+        },
+        "1": {
+          "elapsed_s": 1.366676310999992,
+          "generated_tokens": 32,
+          "throughput_tps": 23.414468914432064,
+          "ttft_ms": 59.361647999935485,
+          "itl_median_ms": 40.94382800008134,
+          "peak_allocated_bytes": 868431360,
+          "peak_reserved_bytes": 1138753536,
+          "device_used_after_bytes": 1757609984
+        },
+        "2": {
+          "elapsed_s": 1.358531771999992,
+          "generated_tokens": 32,
+          "throughput_tps": 23.55484108619006,
+          "ttft_ms": 58.148987000095076,
+          "itl_median_ms": 41.474472000004425,
+          "peak_allocated_bytes": 868431360,
+          "peak_reserved_bytes": 1138753536,
+          "device_used_after_bytes": 1757609984
+        }
+      }
+    }
+  }
+}
