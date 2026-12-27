@@ -144,6 +144,40 @@ physical GPU identifier redacted, use:
 python analyze.py redact benchmark_results/trials.json shareable-results.json
 ```
 
+## Choose a precision from measured constraints
+
+The recommender uses the experiment ontology to restrict comparison to the
+same model revision, hardware, software, and measured workload. It ranks
+eligible precision configurations by median generation throughput, rejects any
+that exceed the memory budget or fail a requested observed speed/latency limit,
+and explains why each option is accepted or rejected.
+
+```bash
+python analyze.py recommend --input-tokens 256 --output-tokens 32 \
+  --vram-gib 2 --min-tps 20 --max-ttft-ms 80
+```
+
+Using the saved **Tesla T4** results (256 input tokens, 32 generated tokens,
+batch size 1), with the default 10% memory headroom:
+
+| Usable VRAM budget | Additional constraints | Recommendation |
+|---|---|---|
+| 4 GiB | None | FP16 (fastest measured median) |
+| 2 GiB | At least 20 tok/s; TTFT at most 80 ms | NF4 |
+| 1 GiB | None | No measured configuration satisfies the budget |
+
+The memory estimate uses the larger of the peak PyTorch reserved memory and
+the post-generation NVML device-memory snapshot across measured trials, plus
+configurable headroom (`--headroom-pct`). It is **not** a measurement of peak
+total device memory, a model-loading peak, or a guarantee against OOM. These
+are usable-memory budget scenarios on the measured T4, not claims about
+other GPUs. Missing NVML observations prevent memory-qualified recommendations.
+Speed and TTFT thresholds are checked against all observed trials; optional
+`--max-itl-ms` checks each trial's median inter-token latency. Three trials
+cannot establish a production SLA. Unmeasured lengths are rejected rather than
+extrapolated. Output quality is not assessed. Add `--json` for machine-readable
+results; no eligible mode exits with code 2.
+
 ## Tests
 
 ```bash
